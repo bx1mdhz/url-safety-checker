@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>URL Safety Checker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+<h1>URL Safety Checker <small>v1</small></h1>
+
+<div class="warning">
+⚠️ <strong>Legal warning:</strong> only check URLs <strong>you were sent</strong>
+or that <strong>you own</strong>. This tool does passive checks only — it never
+follows login pages, never downloads executables, and never submits
+credentials. <strong>Never enter passwords or payment details on a link
+marked Suspicious or Dangerous.</strong>
+</div>
+
+{% if message %}<div class="message">{{ message }}</div>{% endif %}
+
+<div class="card">
+  <h2>Check a URL before you open it</h2>
+  <form action="{{ url_for('check') }}" method="post">
+    <input type="text" name="url" placeholder="https://example.com/some-link" required>
+    <button type="submit">Check URL</button>
+  </form>
+  <div class="row">
+    <a class="btn" href="{{ url_for('demo', kind='safe') }}">Safe demo</a>
+    <a class="btn" href="{{ url_for('demo', kind='suspicious') }}">Suspicious demo</a>
+    <a class="btn" href="{{ url_for('demo', kind='dangerous') }}">Dangerous demo</a>
+    <a class="btn" href="{{ url_for('report') }}">Download Markdown report</a>
+  </div>
+</div>
+
+{% if result %}
+<div class="card">
+  <h2>Result: {{ result.url }}</h2>
+  <p><span class="verdict-{{ result.verdict }}">{{ result.verdict }}</span>
+     <span class="stat">{{ result.score }}/100</span></p>
+  <div class="bar-wrap"><div class="bar" style="width: {{ result.score }}%"></div></div>
+  <table>
+    <tr><th>Check</th><th>Status</th><th>Detail</th><th>Points</th></tr>
+    {% for c in result.checks %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td class="sev-{{ 'HIGH' if c.status=='fail' else 'MEDIUM' if c.status=='warn' else 'LOW' }}">{{ c.status }}</td>
+      <td>{{ c.detail }}</td>
+      <td>{{ c.points }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if result.redirect_chain %}
+  <h3>Redirect chain</h3>
+  <ul>
+    {% for h in result.redirect_chain %}
+    <li>{{ h.url }} — {{ h.status or h.error }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if demo_results %}
+<div class="card">
+  <h2>Demo results ({{ demo_results|length }})</h2>
+  <table>
+    <tr><th>URL</th><th>Verdict</th><th>Score</th></tr>
+    {% for r in demo_results %}
+    <tr>
+      <td>{{ r.url }}</td>
+      <td class="verdict-{{ r.verdict }}">{{ r.verdict }}</td>
+      <td>{{ r.score }}/100</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>History ({{ stats.total }} checks)</h2>
+  <p class="sub">
+    Safe: {{ stats.by_verdict.get('Safe', 0) }} ·
+    Suspicious: {{ stats.by_verdict.get('Suspicious', 0) }} ·
+    Dangerous: {{ stats.by_verdict.get('Dangerous', 0) }}
+  </p>
+  {% if history %}
+  <table>
+    <tr><th>URL</th><th>Host</th><th>Score</th><th>Verdict</th><th>Checked at</th></tr>
+    {% for c in history %}
+    <tr>
+      <td>{{ c.url }}</td>
+      <td>{{ c.host }}</td>
+      <td>{{ c.score }}/100</td>
+      <td class="verdict-{{ c.verdict }}">{{ c.verdict }}</td>
+      <td>{{ c.checked_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No checks yet — paste a URL above or try a demo.</p>
+  {% endif %}
+</div>
+
+<div class="signature">
+  <img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed">
+  <p>BY: KADIM Mohamed</p>
+</div>
+</main>
+</body>
+</html>
